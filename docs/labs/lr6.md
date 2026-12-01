@@ -1,7 +1,7 @@
 # ЛР6. Контейнеризация и управление средой
 
 - Tag: [`lr6-v1`](https://github.com/haiksarg/T26_MLOps/releases/tag/lr6-v1), итоговый PR [#55](https://github.com/haiksarg/T26_MLOps/pull/55), review @icy07.
-- Образ: `mlops-housing-price:IMAGE_TAG_PLACEHOLDER`, image ID `IMAGE_ID_PLACEHOLDER`.
+- Образ: `mlops-housing-price:lr6-59d8f9b`, image ID `sha256:28d5e1d2527fb5c05073a865872601ea52757ab32fe5d5ebd7c79caaea13c0be`.
 
 ## Распределение ролей
 
