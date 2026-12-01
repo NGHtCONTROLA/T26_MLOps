@@ -1,0 +1,19 @@
+# Evidence card ЛР6 — @haiksarg
+
+| Поле | Значение |
+|---|---|
+| Студент | Саргсян Айк Андраникович, группа Т26УПМО-Т.МО41, команда №4, GitHub [@haiksarg](https://github.com/haiksarg) |
+| Командная версия | Образ собран из commit [`59d8f9b`](https://github.com/haiksarg/T26_MLOps/commit/59d8f9bfdee2685355e4a8ad99a3e622bd34b5d8); tag `lr6-v1` |
+| Image tag и image ID | `mlops-housing-price:lr6-59d8f9b`, `sha256:28d5e1d2527fb5c05073a865872601ea52757ab32fe5d5ebd7c79caaea13c0be`, 533 МБ, Linux ARM64 |
+| Роль | Image engineer. В ЛР5 — Integration engineer (слои тестов, bundle, smoke-тест), в ЛР6 — образ, его сборка и связь с commit |
+| Задача | [Issue #51](https://github.com/haiksarg/T26_MLOps/issues/51). Критерий: сборка падает при ошибке Ruff, pytest, контракта или SHA-256 данных; runtime от non-root; healthcheck по `/readyz`; inspect возвращает `OK` |
+| Личный артефакт | HTTP API ([`2234225`](https://github.com/haiksarg/T26_MLOps/commit/2234225)), [`Dockerfile`](../../Dockerfile) и [`compose.yaml`](../../compose.yaml) ([`5acb8bd`](https://github.com/haiksarg/T26_MLOps/commit/5acb8bd)), [`scripts/container_inspect.py`](../../scripts/container_inspect.py) ([`8edb37d`](https://github.com/haiksarg/T26_MLOps/commit/8edb37d)), CI job `container` ([`81b3886`](https://github.com/haiksarg/T26_MLOps/commit/81b3886)), [docs/container.md](../container.md), [отчет inspect](../../reports/container/lr6-inspect.txt), итоговый PR [#55](https://github.com/haiksarg/T26_MLOps/pull/55) |
+| Проверка PR участников | [#56](https://github.com/haiksarg/T26_MLOps/pull/56#issuecomment-7318152186), [#57](https://github.com/haiksarg/T26_MLOps/pull/57#issuecomment-7318153349), [#58](https://github.com/haiksarg/T26_MLOps/pull/58#issuecomment-7318154491): каждый PR проверен вместе с общей веткой и двумя другими PR |
+| Команда проверки | `export IMAGE_TAG=lr6-$(git rev-parse --short HEAD) SOURCE_COMMIT=$(git rev-parse HEAD)`, затем `docker compose up --build --detach --wait` и `python scripts/container_inspect.py --output reports/container/lr6-inspect.txt` |
+| Результат | В quality-стадии: Ruff без замечаний, **311 passed**, контракт пройден (34 правила), MAE 33411.2. Контейнер `healthy`, inspect `OK`, smoke `OK`. В контейнере: `uid=10001`, `CapEff 0`, `NoNewPrivs 1`, запись в `/app` — `Read-only file system`, запись в модель — `PermissionError` |
+| Контролируемый риск | Образ с непроверенным кодом или не теми данными. Сборка останавливается до создания runtime-образа: тесты и `sha256sum --check` выполняются в quality-стадии |
+| Defect injection | В незакоммиченной копии добавлен тест `assert 1 == 2`. Ожидалось: сборка падает, образа нет. Фактически: `1 failed, 229 passed`, `docker image inspect` → `No such image`. Дефект удален |
+| Первый полезный фрагмент лога | `FAILED tests/api/test_defect.py::test_defect_injection_blocks_build`, затем `ERROR: failed to build: ... exit code: 1` ([docs/container.md](../container.md#отрицательный-сценарий-тест-блокирует-сборку)) |
+| Инженерное решение | Модель обучается в quality-стадии на полном наборе с проверкой SHA-256 и копируется в runtime с владельцем root. Альтернатива — монтировать модель с хоста при запуске. Отклонена: образ перестает быть самодостаточным, и по commit нельзя восстановить, какая модель в нем работает |
+| Результат обучения | Различаю liveness и readiness. Понимаю, как порядок слоев влияет на кэш: правка README пересобирает 3 шага, правка `src` не переустанавливает зависимости. Связываю образ с commit через tag и метку `org.opencontainers.image.revision` |
+| Использование ИИ | Claude Code: написал код моей части, документацию и тексты проверок, выполнил сборки и defect injection. Распределение ролей, имя образа и решение обучать модель при сборке приняты мной; результаты inspect и smoke проверены по отчетам |

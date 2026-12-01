@@ -1,0 +1,15 @@
+# ЛР6: отчет inspect, получен командой
+# python scripts/container_inspect.py --image mlops-housing-price:lr6-59d8f9b --output reports/container/lr6-inspect.txt
+commit: 59d8f9bfdee2685355e4a8ad99a3e622bd34b5d8
+image: mlops-housing-price:lr6-59d8f9b
+
+$ docker image inspect mlops-housing-price:lr6-59d8f9b --format 'id={{.Id}} size={{.Size}} user={{.Config.User}} health={{json .Config.Healthcheck}}'
+id=sha256:28d5e1d2527fb5c05073a865872601ea52757ab32fe5d5ebd7c79caaea13c0be size=532993398 user=10001:10001 health={"Interval":10000000000,"Retries":3,"StartPeriod":20000000000,"Test":["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"],"Timeout":3000000000}
+
+$ docker image inspect mlops-housing-price:lr6-59d8f9b --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
+59d8f9bfdee2685355e4a8ad99a3e622bd34b5d8
+
+$ docker run --rm --entrypoint python mlops-housing-price:lr6-59d8f9b -c 'import json; from pathlib import Path; print(json.dumps(sorted(p.name for p in Path("/app").iterdir())))'
+["models"]
+
+result: OK
