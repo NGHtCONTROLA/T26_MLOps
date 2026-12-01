@@ -276,3 +276,7 @@ docker compose down
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [ADR 0001](docs/adr/0001-project-boundaries.md)
 - [Роли команды](docs/team-roles.md)
+- [ADR 0002](docs/adr/0002-metric-and-baseline.md)
+- [Карточка данных](docs/data-card.md)
+- [Тесты](docs/testing.md) и [контейнер](docs/container.md)
+- [Лабораторные работы: роли и выполненная работа](docs/labs/README.md)
