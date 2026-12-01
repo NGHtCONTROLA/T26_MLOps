@@ -3,6 +3,8 @@
 
 /.github/workflows/     @icy07
 /tests/                 @icy07
+/tests/data/            @NGHtCONTROLA
+/tests/api/             @NGHtCONTROLA
 /pyproject.toml         @icy07
 /README.md              @icy07
 /.python-version        @icy07
