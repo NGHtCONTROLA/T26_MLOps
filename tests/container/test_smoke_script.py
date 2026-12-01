@@ -249,6 +249,19 @@ def test_cli_timeout_is_nonzero_and_leaves_no_report(smoke, tmp_path, capsys):
     assert not output.exists()
 
 
+def test_cli_timeout_removes_previous_report(smoke, tmp_path, capsys):
+    output = tmp_path / "smoke.json"
+    output.write_text(json.dumps({"response": GOOD}), encoding="utf-8")
+
+    result = smoke.main(
+        ["--base-url", "http://127.0.0.1:9", "--timeout", "0.1", "--output", str(output)]
+    )
+
+    assert result == 1
+    assert "timeout" in capsys.readouterr().err
+    assert not output.exists()
+
+
 @pytest.mark.parametrize(
     "base_url",
     [

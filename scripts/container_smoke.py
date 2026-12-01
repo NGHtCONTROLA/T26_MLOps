@@ -153,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        args.output.unlink(missing_ok=True)
         report = run_smoke(args.base_url, args.timeout)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
