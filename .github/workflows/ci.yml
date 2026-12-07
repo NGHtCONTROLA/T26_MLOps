@@ -26,6 +26,7 @@ jobs:
           path: reports/validation/lr2.json
       - run: python -m ruff check .
       - run: python -m pytest -q --junitxml=reports/tests/lr5-pass.xml
+      - run: python scripts/export_openapi.py --check reports/openapi/lr7-openapi.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -76,12 +77,15 @@ jobs:
       - run: docker compose up --build --detach --wait --wait-timeout 120
       - run: python scripts/container_inspect.py --output reports/container/ci-inspect.txt
       - run: python scripts/container_smoke.py --output reports/container/ci-smoke.json
+      - run: python scripts/api_contract_smoke.py --output reports/api/ci-contract-smoke.json
       - run: docker compose logs --no-color app
         if: always()
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: container-reports
-          path: reports/container/
+          path: |
+            reports/container/
+            reports/api/
       - run: docker compose down
         if: always()
