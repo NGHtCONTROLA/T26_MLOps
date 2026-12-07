@@ -97,6 +97,8 @@ def test_export_writes_utf8_lf_sorted_json(export, schema, tmp_path):
     assert raw.endswith(b"}\n")
     assert json.loads(raw.decode("utf-8")) == schema
     assert b"\\u04" not in raw  # ensure_ascii=False: кириллица не экранируется
+    expected = json.dumps(schema, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    assert raw.decode("utf-8") == expected
 
 
 def test_check_passes_on_fresh_export(export, tmp_path):
