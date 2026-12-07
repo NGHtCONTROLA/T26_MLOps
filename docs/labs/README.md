@@ -11,6 +11,7 @@
 | 4 | Сравнимые эксперименты в MLflow | `lr4-v1` | [lr4.md](lr4.md) |
 | 5 | Тестирование данных, модели и pipeline | `lr5-v1` | [lr5.md](lr5.md) |
 | 6 | Контейнеризация и управление средой | `lr6-v1` | [lr6.md](lr6.md) |
+| 7 | Сервис предсказаний и контракт API | `lr7-v1` | [lr7.md](lr7.md) |
 
 В каждом описании есть роли, работа участников со ссылками на issue, PR и review, результат и отклонения от задания.
 
@@ -23,7 +24,7 @@
 
 | Участник | GitHub | ЛР |
 |---|---|---|
-| Саргсян Айк | [@haiksarg](https://github.com/haiksarg) | 1–6, лид |
-| Ильин Андрей | [@icy07](https://github.com/icy07) | 1–6 |
-| Шереметов Мурат | [@Sheremgato](https://github.com/Sheremgato) | 1–6 |
-| Комлев Кирилл | [@NGHtCONTROLA](https://github.com/NGHtCONTROLA) | 5–6 |
+| Саргсян Айк | [@haiksarg](https://github.com/haiksarg) | 1–7, лид |
+| Ильин Андрей | [@icy07](https://github.com/icy07) | 1–7 |
+| Шереметов Мурат | [@Sheremgato](https://github.com/Sheremgato) | 1–7 |
+| Комлев Кирилл | [@NGHtCONTROLA](https://github.com/NGHtCONTROLA) | 5–7 |
