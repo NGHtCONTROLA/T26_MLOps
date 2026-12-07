@@ -1,7 +1,7 @@
 # Индивидуальная карточка сдачи ЛР8 — Шереметов Мурат
 
 - **Студент, группа, команда, GitHub:** Шереметов Мурат Олегович, Т26УПМО-Т.МО41, команда №4, @Sheremgato.
-- **Версии:** база `upstream/mourberg` — `f4d7857869767b4ba2406954b71250b473a3d7c4`; код работы — `ff4a0e206a3ceee074e08e52a65127bab929b366`. Ветка `feat/issue-77-ci-contract` → `haiksarg:mourberg`. Ссылка на PR добавляется после публикации.
+- **Версии:** база `upstream/mourberg` — `f4d7857869767b4ba2406954b71250b473a3d7c4`; код работы — `ff4a0e206a3ceee074e08e52a65127bab929b366`. Работа и карточка находятся в [PR #79](https://github.com/haiksarg/T26_MLOps/pull/79): `feat/issue-77-ci-contract` → `haiksarg:mourberg`.
 - **Роль и отличие от ЛР7:** ревьюер контракта и безопасности CI. В ЛР7 изменял жизненный цикл модели; в ЛР8 проверяю настройки GitHub Actions до выполнения дорогих jobs.
 - **Issue и критерий:** [#77](https://github.com/haiksarg/T26_MLOps/issues/77), [пошаговая инструкция](https://github.com/haiksarg/T26_MLOps/issues/77#issuecomment-7491935401). Изменение инварианта workflow должно останавливать `quality` на шаге `Run tests`; корректная версия должна проходить CI.
 - **Личный артефакт:** `tests/test_ci_contract.py`: 25 параметризованных случаев. YAML разбирается через `yaml.safe_load`; ключ `on` учитывается также как `True`. Проверяется декларация workflow, а не поведение GitHub Actions; реальный run служит отдельным доказательством.
