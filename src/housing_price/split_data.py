@@ -1,4 +1,3 @@
-
 """Стратифицированное разделение данных до этапа предобработки."""
 
 import argparse
@@ -33,9 +32,7 @@ def split(
 
 def main(argv: list[str] | None = None) -> int:
     """Прочитать параметры и сохранить train.csv и test.csv."""
-    parser = argparse.ArgumentParser(
-        description="Разделение California Housing на train/test"
-    )
+    parser = argparse.ArgumentParser(description="Разделение California Housing на train/test")
     parser.add_argument(
         "--params",
         default="params.yaml",
@@ -43,9 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    config = yaml.safe_load(
-        Path(args.params).read_text(encoding="utf-8")
-    )
+    config = yaml.safe_load(Path(args.params).read_text(encoding="utf-8"))
 
     raw_path = Path(config["data"]["raw"])
     split_dir = Path(config["data"]["split_dir"])

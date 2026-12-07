@@ -23,9 +23,12 @@ def workspace(tmp_path, monkeypatch, params, pipeline_frame, csv_factory, contra
     def run_validate() -> int:
         return validate_data.main(
             [
-                "--data", params["data"]["raw"],
-                "--contract", str(contract_path),
-                "--report", str(train.VALIDATION_REPORT),
+                "--data",
+                params["data"]["raw"],
+                "--contract",
+                str(contract_path),
+                "--report",
+                str(train.VALIDATION_REPORT),
             ]
         )
 

@@ -144,7 +144,11 @@ def pairwise(summary: pd.DataFrame, baseline: str) -> list[Comparison]:
             if (item.better, item.other) == (best, following):
                 result[index] = Comparison(
                     f"{item.kind}; лучший против следующего",
-                    item.better, item.other, item.diff, item.threshold, item.significant,
+                    item.better,
+                    item.other,
+                    item.diff,
+                    item.threshold,
+                    item.significant,
                 )
                 break
         else:

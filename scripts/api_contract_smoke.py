@@ -204,8 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     for case in report["cases"]:
         mark = "OK  " if case["passed"] else "FAIL"
         print(
-            f"{mark} {case['name']}: {case['actual_status']} "
-            f"(ожидалось {case['expected_status']})"
+            f"{mark} {case['name']}: {case['actual_status']} (ожидалось {case['expected_status']})"
         )
         for problem in case["problems"]:
             print(f"     {problem}", file=sys.stderr)

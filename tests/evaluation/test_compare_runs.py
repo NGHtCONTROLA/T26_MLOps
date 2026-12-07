@@ -144,9 +144,7 @@ def test_main_rejects_duplicate_seeds(tmp_path, capsys):
     params = tmp_path / "params.yaml"
     write_params(params)
 
-    code = re_.main(
-        ["--seeds", "1", "1", "--models", "median_baseline", "--params", str(params)]
-    )
+    code = re_.main(["--seeds", "1", "1", "--models", "median_baseline", "--params", str(params)])
 
     assert code == 2
     assert "не должны повторяться" in capsys.readouterr().err

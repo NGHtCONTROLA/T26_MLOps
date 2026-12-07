@@ -147,8 +147,15 @@ def _git(args: list[str]) -> str:
 def git_info() -> dict[str, str]:
     """Commit кода; git_dirty=true — есть незакоммиченные изменения кроме params.yaml и dvc.lock."""
     changes = _git(
-        ["status", "--porcelain", "--untracked-files=no", "--", ".",
-         ":(exclude)params.yaml", ":(exclude)dvc.lock"]
+        [
+            "status",
+            "--porcelain",
+            "--untracked-files=no",
+            "--",
+            ".",
+            ":(exclude)params.yaml",
+            ":(exclude)dvc.lock",
+        ]
     )
     return {"git_commit": _git(["rev-parse", "HEAD"]), "git_dirty": str(bool(changes)).lower()}
 

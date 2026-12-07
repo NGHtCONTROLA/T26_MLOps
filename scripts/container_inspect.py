@@ -23,7 +23,15 @@ LIST_APP = (
 )
 # В runtime не должно быть ничего, кроме приложения и модели (раздел 14 задания).
 FORBIDDEN_IN_APP = {
-    ".git", ".env", "tests", "data", "reports", "mlruns", "mlartifacts", "mlflow.db", "src",
+    ".git",
+    ".env",
+    "tests",
+    "data",
+    "reports",
+    "mlruns",
+    "mlartifacts",
+    "mlflow.db",
+    "src",
 }
 
 
@@ -64,8 +72,12 @@ def main(argv: list[str] | None = None) -> int:
     image = args.image or f"{IMAGE_NAME}:lr6-{short_sha()}"
     summary_cmd = ["docker", "image", "inspect", image, "--format", INSPECT_FORMAT]
     revision_cmd = [
-        "docker", "image", "inspect", image,
-        "--format", '{{index .Config.Labels "org.opencontainers.image.revision"}}',
+        "docker",
+        "image",
+        "inspect",
+        image,
+        "--format",
+        '{{index .Config.Labels "org.opencontainers.image.revision"}}',
     ]
     list_cmd = ["docker", "run", "--rm", "--entrypoint", "python", image, "-c", LIST_APP]
     try:

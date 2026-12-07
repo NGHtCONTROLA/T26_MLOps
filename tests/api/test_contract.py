@@ -47,21 +47,49 @@ def test_valid_request_returns_full_response(client):
 @pytest.mark.parametrize(
     ("change", "location", "error_type"),
     [
-        pytest.param({"housing_median_age": 53}, ["body", "housing_median_age"],
-                     "less_than_equal", id="age_out_of_range"),
+        pytest.param(
+            {"housing_median_age": 53},
+            ["body", "housing_median_age"],
+            "less_than_equal",
+            id="age_out_of_range",
+        ),
         pytest.param({"latitude": None}, ["body", "latitude"], "float_type", id="null_not_allowed"),
-        pytest.param({"housing_median_age": "41"}, ["body", "housing_median_age"],
-                     "int_type", id="string_instead_of_int"),
-        pytest.param({"housing_median_age": True}, ["body", "housing_median_age"],
-                     "int_type", id="bool_instead_of_int"),
-        pytest.param({"housing_median_age": 41.0}, ["body", "housing_median_age"],
-                     "int_type", id="float_instead_of_int"),
-        pytest.param({"median_income": "8.3"}, ["body", "median_income"],
-                     "float_type", id="string_instead_of_float"),
-        pytest.param({"ocean_proximity": "DESERT"}, ["body", "ocean_proximity"],
-                     "literal_error", id="unknown_category"),
-        pytest.param({"median_house_value": 452600}, ["body", "median_house_value"],
-                     "extra_forbidden", id="target_in_request"),
+        pytest.param(
+            {"housing_median_age": "41"},
+            ["body", "housing_median_age"],
+            "int_type",
+            id="string_instead_of_int",
+        ),
+        pytest.param(
+            {"housing_median_age": True},
+            ["body", "housing_median_age"],
+            "int_type",
+            id="bool_instead_of_int",
+        ),
+        pytest.param(
+            {"housing_median_age": 41.0},
+            ["body", "housing_median_age"],
+            "int_type",
+            id="float_instead_of_int",
+        ),
+        pytest.param(
+            {"median_income": "8.3"},
+            ["body", "median_income"],
+            "float_type",
+            id="string_instead_of_float",
+        ),
+        pytest.param(
+            {"ocean_proximity": "DESERT"},
+            ["body", "ocean_proximity"],
+            "literal_error",
+            id="unknown_category",
+        ),
+        pytest.param(
+            {"median_house_value": 452600},
+            ["body", "median_house_value"],
+            "extra_forbidden",
+            id="target_in_request",
+        ),
         pytest.param({"comment": "x"}, ["body", "comment"], "extra_forbidden", id="unknown_field"),
     ],
 )
@@ -146,7 +174,8 @@ def test_valid_request_id_is_echoed(client, request_id):
 
 
 @pytest.mark.parametrize(
-    "request_id", ["", " ", "a" * 65, "has space", "token=abc;x", "кириллица".encode()],
+    "request_id",
+    ["", " ", "a" * 65, "has space", "token=abc;x", "кириллица".encode()],
     ids=["empty", "blank", "too_long", "space", "separator", "non_ascii"],
 )
 def test_invalid_request_id_is_replaced_by_uuid(client, request_id):

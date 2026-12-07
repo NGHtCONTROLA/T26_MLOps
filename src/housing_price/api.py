@@ -280,7 +280,9 @@ def create_app(model_path: Path | None = None) -> FastAPI:
         response.headers[REQUEST_ID_HEADER] = request_id
         if route_path(request) != "/metrics":
             metrics.observe(
-                request.method, route_path(request), response.status_code,
+                request.method,
+                route_path(request),
+                response.status_code,
                 time.perf_counter() - started,
             )
         return response
@@ -316,15 +318,23 @@ def create_app(model_path: Path | None = None) -> FastAPI:
     def health() -> StatusResponse:
         return StatusResponse(status="ok")
 
-    @api.get("/readyz", response_model=StatusResponse, responses={503: ERROR_RESPONSES[503]},
-             tags=["service"])
+    @api.get(
+        "/readyz",
+        response_model=StatusResponse,
+        responses={503: ERROR_RESPONSES[503]},
+        tags=["service"],
+    )
     def ready() -> StatusResponse:
         if api.state.bundle is None:
             raise ModelNotReady
         return StatusResponse(status="ready", model_version=api.state.model_version)
 
-    @api.post("/predict", response_model=PredictionResponse, responses=ERROR_RESPONSES,
-              tags=["prediction"])
+    @api.post(
+        "/predict",
+        response_model=PredictionResponse,
+        responses=ERROR_RESPONSES,
+        tags=["prediction"],
+    )
     def predict(features: PredictionRequest, request: Request) -> PredictionResponse:
         bundle = api.state.bundle
         if bundle is None:

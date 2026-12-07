@@ -1,4 +1,3 @@
-
 """Проверки состава признаков и защиты от утечки цели."""
 
 import json
@@ -25,9 +24,7 @@ def test_features_match_contract():
     columns = load_contract_columns()
 
     expected_features = {
-        name
-        for name, settings in columns.items()
-        if settings["role"] == "feature"
+        name for name, settings in columns.items() if settings["role"] == "feature"
     }
 
     assert len(FEATURES) == len(set(FEATURES))
@@ -38,10 +35,6 @@ def test_single_target_matches_contract():
     """В контракте должна быть ровно одна правильная цель."""
     columns = load_contract_columns()
 
-    contract_targets = [
-        name
-        for name, settings in columns.items()
-        if settings["role"] == "target"
-    ]
+    contract_targets = [name for name, settings in columns.items() if settings["role"] == "target"]
 
     assert contract_targets == [TARGET]

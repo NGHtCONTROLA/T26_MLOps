@@ -56,17 +56,23 @@ def test_evaluate_regression_rejects_constant_target(y_pred):
     ("y_true", "y_pred", "reference", "expected"),
     [
         pytest.param(
-            [0.0, 2.0], [0.0, 2.0], 1.0,
+            [0.0, 2.0],
+            [0.0, 2.0],
+            1.0,
             {"mae": 0.0, "rmse": 0.0, "baseline_mae": 1.0, "mae_skill": 1.0},
             id="perfect",
         ),
         pytest.param(
-            [0.0, 2.0], [1.0, 1.0], 1.0,
+            [0.0, 2.0],
+            [1.0, 1.0],
+            1.0,
             {"mae": 1.0, "rmse": 1.0, "baseline_mae": 1.0, "mae_skill": 0.0},
             id="baseline",
         ),
         pytest.param(
-            [0.0, 2.0], [4.0, 4.0], 1.0,
+            [0.0, 2.0],
+            [4.0, 4.0],
+            1.0,
             {"mae": 3.0, "rmse": math.sqrt(10.0), "baseline_mae": 1.0, "mae_skill": -2.0},
             id="worse-than-baseline",
         ),
