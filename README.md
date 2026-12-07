@@ -281,6 +281,11 @@ MODEL_PATH=models/model.joblib uvicorn housing_price.api:app --port 8080
 python -m pytest -q tests/api
 ```
 
+## CI (ЛР8)
+
+Каждый PR и push в `main` проходит job `quality` (lint, формат, контракт данных, pytest, OpenAPI, smoke training),
+затем `pipeline` и `container`. `quality` и `container` обязательны для merge в `main`. Подробности — [docs/ci.md](docs/ci.md).
+
 ## Документация
 
 - [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -288,5 +293,5 @@ python -m pytest -q tests/api
 - [Роли команды](docs/team-roles.md)
 - [ADR 0002](docs/adr/0002-metric-and-baseline.md)
 - [Карточка данных](docs/data-card.md)
-- [Тесты](docs/testing.md), [контейнер](docs/container.md) и [контракт API](docs/api.md)
+- [Тесты](docs/testing.md), [контейнер](docs/container.md) [контракт API](docs/api.md) и [CI](docs/ci.md)
 - [Лабораторные работы: роли и выполненная работа](docs/labs/README.md)

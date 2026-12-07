@@ -1,0 +1,111 @@
+# Непрерывная интеграция и quality gates (ЛР8)
+
+Workflow `.github/workflows/ci.yml` проверяет каждый pull request и каждый push в `main`.
+Его можно запустить и вручную: вкладка **Actions** → **CI** → **Run workflow**.
+
+## Модель GitHub Actions
+
+| Понятие | В нашем проекте |
+|---|---|
+| event | `pull_request`, push в `main`, `workflow_dispatch` |
+| workflow | `.github/workflows/ci.yml`, имя `CI` |
+| job | `quality`, `pipeline`, `container` — каждый на чистом runner |
+| step | команда (`python -m ruff check .`) или action (`actions/checkout@v7`) |
+| runner | `ubuntu-latest` |
+| artifact | отчеты проверки данных, JUnit, OpenAPI, inspect и smoke |
+| check | статус job в pull request; `quality` и `container` обязательны для `main` |
+
+Файлы с ноутбука и из другого job runner не видит. Нужное передается через artifact или создается заново.
+
+## События и права
+
+- `pull_request` — каждый PR и каждый новый commit в нем, в том числе из forks участников.
+- `push` только в `main` — проверка принятой истории. Push в рабочие ветки run не запускает: эти ветки проверяются через PR.
+- `workflow_dispatch` — ручной запуск для демонстрации и диагностики.
+- `pull_request_target` не используется: он выполняется в контексте базового репозитория, с секретами и токеном на запись. Код из fork так запускать нельзя.
+- `permissions: contents: read` — токен только читает репозиторий. `actions/checkout` с `persist-credentials: false` не оставляет токен в `.git/config`, поэтому следующие steps не могут выполнить push.
+
+## Concurrency
+
+```yaml
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+```
+
+Новый commit в ту же ветку отменяет run предыдущего commit: старый run уже не говорит ничего о HEAD.
+В `group` входит `github.ref`, поэтому runs разных веток и PR друг друга не отменяют.
+
+## Порядок gates в `quality`
+
+| № | Step | Команда | Почему здесь |
+|---:|---|---|---|
+| 1 | Checkout | `actions/checkout@v7` | — |
+| 2 | Set up Python | `actions/setup-python@v7`, кэш pip | — |
+| 3 | Install project | `pip install -e ".[dev,data,tracking]"` | — |
+| 4 | Lint | `ruff check .` | секунды, ловит ошибки до запуска кода |
+| 5 | Check formatting | `ruff format --check --diff .` | секунды, diff показывает, что поправить |
+| 6 | Validate data contract | `validate_data` на образце → `reports/validation/ci.json` | данные проверяются раньше тестов и обучения |
+| 7 | Run tests | `pytest` с JUnit XML | самый широкий gate |
+| 8 | Export OpenAPI | `export_openapi.py --check` | сохраненная схема совпадает с кодом |
+| 9 | Smoke training | `train --params params.smoke.yaml` | код обучения работает до дорогой сборки образа |
+| — | Upload | `if: always()` | отчеты сохраняются и после падения |
+
+Первый упавший step останавливает job. Steps с `if: always()` все равно выполняются и сохраняют уже созданные отчеты.
+
+Smoke training обучает ту же модель на образце из 40 строк, но с 3 интервалами стратификации и 10 деревьями
+([params.smoke.yaml](../params.smoke.yaml)). Это проверка кода, а не качества модели. Качество модели
+проверяется на полном наборе в jobs `pipeline` и `container`.
+
+## Jobs после `quality`
+
+- `pipeline` (`needs: quality`) — DVC с нуля: `dvc update`, проверка, что `.dvc`-файл не изменился, `dvc repro`.
+- `container` (`needs: quality`) — сборка образа, `docker compose up --wait`, inspect, smoke и contract smoke. Дорогая сборка начинается только после успешных проверок кода, данных и API.
+
+## Защита `main`
+
+Ruleset `main-protection`:
+
+- изменения только через pull request, 1 одобрение, обсуждения разрешены до merge;
+- обязательные checks `quality` и `container`;
+- запрет force push и удаления `main`.
+
+Ограничение учебного процесса: участники работают через forks и не являются коллабораторами.
+Поэтому их одобрение GitHub не засчитывает как обязательное review, и итоговый PR в `main` мержит владелец
+с правом обхода (bypass). Эквивалентный процесс:
+
+- review участника, который не является автором, в каждом PR;
+- зеленые `quality` и `container` на HEAD итогового PR;
+- merge только после этого.
+
+Обход не используется для merge с красным check.
+
+## Диагностика красного run
+
+1. Проверить event, ветку, commit SHA и не отменен ли run (concurrency).
+2. Найти **первый** упавший step, а не последний пропущенный.
+3. Прочитать команду и exit code.
+4. Открыть аннотацию или отчет из artifact.
+5. Воспроизвести команду локально.
+6. Сформулировать причину одним проверяемым предложением.
+7. Внести минимальное исправление отдельным commit.
+8. Сопоставить новый run с исправляющим commit.
+
+**Re-run** помогает при внешней нестабильности (сеть, PyPI). Детерминированный дефект он не исправляет: тот же commit даст тот же результат.
+
+## Риски CI и supply chain
+
+| Риск | Мера |
+|---|---|
+| токен с правом записи изменит репозиторий | `contents: read`, `persist-credentials: false` |
+| код из fork получит секреты | `pull_request`, без `pull_request_target`; секретов в workflow нет |
+| action подменят под тем же тегом | официальные actions `actions/*` с major-тегом. Major-тег (`@v7`) подвижен: владелец переносит его на новые версии. Полный commit SHA неизменяем — следующий шаг зрелого pipeline |
+| новая версия зависимости сломает сборку | точные версии в `pyproject.toml`, транзитивные — по необходимости (пример: `opentelemetry-api==1.45.3`, PR #69) |
+| в artifact попадут секреты или полный набор | в отчетах только образец, метрики и схемы; `.env` в Git и в build context не попадает |
+| устаревший run выдаст себя за проверку HEAD | concurrency с `cancel-in-progress` |
+
+## Контролируемые отказы участников
+
+| Участник | Дефект | Ожидаемый step | Красный run | Исправление |
+|---|---|---|---|---|
+| @haiksarg | будет заполнено | | | |
