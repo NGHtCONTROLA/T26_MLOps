@@ -80,6 +80,10 @@ Ruleset `main-protection`:
 
 Обход не используется для merge с красным check.
 
+Непредвиденный отказ при настройке: первый run PR #78 ([47890490969](https://github.com/haiksarg/T26_MLOps/actions/runs/47890490969)) упал в `container`.
+Тесты smoke training внутри quality-стадии Docker не нашли `/build/params.smoke.yaml`: Dockerfile копировал только
+`params.yaml`. Исправлено в `dc077e0` (`COPY params.yaml params.smoke.yaml ./`), run [47891422912](https://github.com/haiksarg/T26_MLOps/actions/runs/47891422912) зеленый.
+
 ## Диагностика красного run
 
 1. Проверить event, ветку, commit SHA и не отменен ли run (concurrency).
@@ -108,4 +112,4 @@ Ruleset `main-protection`:
 
 | Участник | Дефект | Ожидаемый step | Красный run | Исправление |
 |---|---|---|---|---|
-| @haiksarg | будет заполнено | | | |
+| @haiksarg | `API_VERSION  =  '0.3.0'` в `src/housing_price/api.py` | Check formatting | [47892294556](https://github.com/haiksarg/T26_MLOps/actions/runs/47892294556), commit `3c0fe76`: `1 file would be reformatted`, exit code 1; `container` и `pipeline` пропущены | `5dd381c`, [47892628552](https://github.com/haiksarg/T26_MLOps/actions/runs/47892628552) |
