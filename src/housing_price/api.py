@@ -28,7 +28,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from housing_price.train import BundleError, load_bundle
 
 LOGGER = logging.getLogger("uvicorn.error")
-API_VERSION  =  '0.3.0'
+API_VERSION = "0.3.0"
 DEFAULT_MODEL_PATH = "models/model.joblib"
 NOT_READY = "модель не загружена"
 REQUEST_ID_HEADER = "X-Request-ID"
