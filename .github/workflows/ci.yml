@@ -1,38 +1,64 @@
 name: CI
 
+# ЛР8: порядок gates, права и диагностика — docs/ci.md.
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
+# Токен только читает репозиторий: ни один step не пишет в Git, релизы или пакеты.
 permissions:
   contents: read
 
+# Новый push в ту же ветку отменяет устаревший run; runs других веток не затрагиваются.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # Быстрые проверки раньше дорогих: первый упавший step останавливает job,
+  # а upload с if: always() сохраняет уже созданные отчеты.
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[dev,data,tracking]"
-      - run: python -m housing_price.validate_data --data data/housing_sample.csv --contract data/contract.json --report reports/validation/lr2.json
-      - uses: actions/upload-artifact@v7
+      - name: Install project
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,data,tracking]"
+      - name: Lint
+        run: python -m ruff check .
+      - name: Check formatting
+        run: python -m ruff format --check --diff .
+      - name: Validate data contract
+        run: python -m housing_price.validate_data --data data/housing_sample.csv --contract data/contract.json --report reports/validation/ci.json
+      - name: Run tests
+        run: python -m pytest -q --junitxml=reports/tests/lr5-pass.xml
+      - name: Export OpenAPI
+        run: python scripts/export_openapi.py --check reports/openapi/lr7-openapi.json
+      - name: Smoke training
+        run: python -m housing_price.train --params params.smoke.yaml --validation-report reports/validation/ci.json
+      - name: Upload validation report
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: validation-report
-          path: reports/validation/lr2.json
-      - run: python -m ruff check .
-      - run: python -m pytest -q --junitxml=reports/tests/lr5-pass.xml
-      - run: python scripts/export_openapi.py --check reports/openapi/lr7-openapi.json
-      - uses: actions/upload-artifact@v7
+          path: reports/validation/ci.json
+      - name: Upload test report
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-report
           path: reports/tests/lr5-pass.xml
-      - run: python -m housing_price
 
   # Пайплайн DVC с нуля: скачать полный набор по ссылке из data/raw/housing.csv.dvc,
   # убедиться, что контрольная сумма не изменилась, выполнить dvc repro.
@@ -41,6 +67,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -64,6 +92,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
