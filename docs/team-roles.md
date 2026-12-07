@@ -97,3 +97,17 @@ HTTP contract smoke. Работа собирается в ветке `lab7/api-c
 | Шереметов Мурат ([@Sheremgato](https://github.com/Sheremgato)) | Model lifecycle engineer | Lifespan: 503 без модели, отказ запуска при поврежденной модели; тесты готовности | [#65](https://github.com/haiksarg/T26_MLOps/issues/65) | `mourberg` |
 
 Review по кругу: @icy07 проверяет PR Кирилла, @Sheremgato — PR Андрея, @NGHtCONTROLA — PR Мурата и итоговый PR.
+
+# Роли команды №4 в ЛР8
+
+GitHub Actions как обязательный quality gate. Работа собирается в ветке `lab8/ci-quality-gates`.
+Каждый участник сдает **один PR** из своего форка: работа, собственный красный run с исправлением и evidence card.
+
+| Участник | Роль в ЛР8 | Зона результата | Issue | Ветка для PR |
+|---|---|---|---|---|
+| Саргсян Айк ([@haiksarg](https://github.com/haiksarg)) | Владелец quality job, branch rules и PR process | События, права, concurrency, порядок gates, smoke training, required checks, `docs/ci.md`, tag `lr8-v1` | [#74](https://github.com/haiksarg/T26_MLOps/issues/74) | `lab8/ci-quality-gates` |
+| Комлев Кирилл ([@NGHtCONTROLA](https://github.com/NGHtCONTROLA)) | Владелец diagnostic artifacts | Artifact с JUnit, validation и OpenAPI, 14 дней | [#75](https://github.com/haiksarg/T26_MLOps/issues/75) | `komlev` |
+| Ильин Андрей ([@icy07](https://github.com/icy07)) | Владелец container job | Тег образа по полному SHA, `needs: quality`, отчеты контейнера | [#76](https://github.com/haiksarg/T26_MLOps/issues/76) | `adreyil` |
+| Шереметов Мурат ([@Sheremgato](https://github.com/Sheremgato)) | Reviewer CI/security contract | `tests/test_ci_contract.py` | [#77](https://github.com/haiksarg/T26_MLOps/issues/77) | `mourberg` |
+
+Review по кругу: @NGHtCONTROLA проверяет PR Андрея, @icy07 — PR Мурата и итоговый PR, @Sheremgato — PR Кирилла.
