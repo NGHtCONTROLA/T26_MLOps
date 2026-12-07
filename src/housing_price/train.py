@@ -224,11 +224,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Обучение модели стоимости жилья")
     parser.add_argument("--params", default="params.yaml", help="Путь к файлу параметров")
     parser.add_argument("--mlflow", action="store_true", help="Записать запуск в MLflow")
+    parser.add_argument(
+        "--validation-report",
+        type=Path,
+        default=VALIDATION_REPORT,
+        help="Отчет проверки контракта для data.raw (smoke training в CI — отчет по образцу)",
+    )
     args = parser.parse_args(argv)
 
     params = yaml.safe_load(Path(args.params).read_text(encoding="utf-8"))
     try:
-        df, versions = load_validated_data(Path(params["data"]["raw"]), VALIDATION_REPORT)
+        df, versions = load_validated_data(Path(params["data"]["raw"]), args.validation_report)
     except (OSError, ValueError) as exc:
         print(f"данные не готовы: {exc}", file=sys.stderr)
         return 2
