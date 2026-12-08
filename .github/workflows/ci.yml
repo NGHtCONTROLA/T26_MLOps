@@ -42,23 +42,25 @@ jobs:
       - name: Validate data contract
         run: python -m housing_price.validate_data --data data/housing_sample.csv --contract data/contract.json --report reports/validation/ci.json
       - name: Run tests
-        run: python -m pytest -q --junitxml=reports/tests/lr5-pass.xml
+        run: python -m pytest -q --junitxml=reports/tests/ci.xml
       - name: Export OpenAPI
-        run: python scripts/export_openapi.py --check reports/openapi/lr7-openapi.json
+        run: |
+          python scripts/export_openapi.py --output reports/openapi/ci-openapi.json
+          python scripts/export_openapi.py --check reports/openapi/lr7-openapi.json
       - name: Smoke training
         run: python -m housing_price.train --params params.smoke.yaml --validation-report reports/validation/ci.json
-      - name: Upload validation report
+      # Один artifact с диагностикой quality: последний step, сохраняется и после падения.
+      - name: Upload diagnostic reports
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: validation-report
-          path: reports/validation/ci.json
-      - name: Upload test report
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: test-report
-          path: reports/tests/lr5-pass.xml
+          name: ci-reports-${{ github.run_id }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            reports/validation/ci.json
+            reports/tests/ci.xml
+            reports/openapi/ci-openapi.json
 
   # Пайплайн DVC с нуля: скачать полный набор по ссылке из data/raw/housing.csv.dvc,
   # убедиться, что контрольная сумма не изменилась, выполнить dvc repro.
