@@ -1,5 +1,5 @@
 longitude,latitude,housing_median_age,total_rooms,total_bedrooms,population,households,median_income,median_house_value,ocean_proximity
--122.21,37.79,old,762.0,190.0,600.0,195.0,3.0893,125000.0,NEAR BAY
+-122.21,37.79,52.0,762.0,190.0,600.0,195.0,3.0893,125000.0,NEAR BAY
 -122.07,37.63,35.0,1931.0,376.0,1175.0,337.0,3.7292,168100.0,NEAR BAY
 -122.05,37.57,7.0,10648.0,1818.0,6075.0,1797.0,6.1047,278200.0,NEAR BAY
 -121.89,37.66,3.0,1565.0,464.0,769.0,461.0,2.1187,231300.0,INLAND
