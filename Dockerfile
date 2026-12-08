@@ -50,6 +50,7 @@ RUN python -m ruff check src tests scripts \
 # README нужен только для метаданных пакета, поэтому копируется после проверок:
 # его правка не перезапускает тесты и обучение.
 COPY README.md ./
+COPY docs/api.md ./
 RUN python -m pip wheel --no-deps --wheel-dir /wheels .
 
 
