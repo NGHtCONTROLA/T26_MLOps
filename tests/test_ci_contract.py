@@ -1,11 +1,13 @@
 """Статический контракт CI (ЛР8, issue #77): структура YAML и файлы сборки.
 
 Тесты проверяют декларацию workflow, а не поведение GitHub Actions. Настоящие зеленый
-и отрицательный runs дополняют эту раннюю защиту от регресса. Проверки artifact с run_id,
-retention и тега github.sha добавляются после интеграции частей issues #75 и #76.
+и отрицательный runs дополняют эту раннюю защиту от регресса. Контракт container включает
+тег github.sha и artifact с run_id и хранением 14 дней. Проверки artifact quality
+добавляются после интеграции issue #75.
 """
 
 import re
+import shlex
 from itertools import pairwise
 from pathlib import Path
 
@@ -120,6 +122,43 @@ def test_expensive_jobs_require_quality(job_name):
     needs = JOBS[job_name].get("needs", [])
     needs = [needs] if isinstance(needs, str) else needs
     assert "quality" in needs, f"{job_name} должен зависеть от quality"
+
+
+def test_container_build_tags_image_with_commit_sha():
+    builds = [
+        step
+        for step in JOBS["container"]["steps"]
+        if step.get("name") == "Build immutable image tag"
+    ]
+    assert len(builds) == 1, "container: нужен один step Build immutable image tag"
+    # Нормализация сохраняет выражение одним аргументом; shlex отбрасывает shell-комментарии.
+    command = re.sub(r"\$\{\{\s*github\.sha\s*\}\}", "${{github.sha}}", builds[0].get("run", ""))
+    args = shlex.split(command, comments=True)
+    assert args[:2] == ["docker", "build"], "container: step должен собирать образ docker build"
+    tag = "mlops-housing-price:${{github.sha}}"
+    assert any(
+        arg == f"--tag={tag}" or (arg == "--tag" and args[index + 1 : index + 2] == [tag])
+        for index, arg in enumerate(args)
+    ), "container: --tag должен задавать mlops-housing-price:${{ github.sha }}"
+
+
+def test_container_artifact_names_include_run_id():
+    uploads = action_steps("container", "upload-artifact")
+    assert uploads, "container: отсутствует upload отчетов"
+    for step in uploads:
+        name = step.get("with", {}).get("name", "")
+        assert isinstance(name, str) and re.search(r"\$\{\{\s*github\.run_id\s*\}\}", name), (
+            "container: имя artifact должно содержать выражение ${{ github.run_id }}"
+        )
+
+
+def test_container_artifacts_are_retained_for_14_days():
+    uploads = action_steps("container", "upload-artifact")
+    assert uploads, "container: отсутствует upload отчетов"
+    for step in uploads:
+        assert step.get("with", {}).get("retention-days") == 14, (
+            "container: artifact должен храниться 14 дней"
+        )
 
 
 @pytest.mark.parametrize("path", (".github/workflows/ci.yml", "compose.yaml", "Dockerfile"))
