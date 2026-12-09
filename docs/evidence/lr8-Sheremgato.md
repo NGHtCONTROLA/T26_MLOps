@@ -1,13 +1,13 @@
 # Индивидуальная карточка сдачи ЛР8 — Шереметов Мурат
 
 - **Студент, группа, команда, GitHub:** Шереметов Мурат Олегович, Т26УПМО-Т.МО41, команда №4, @Sheremgato.
-- **Версии:** база `upstream/mourberg` — `f4d7857869767b4ba2406954b71250b473a3d7c4`; код работы — `ff4a0e206a3ceee074e08e52a65127bab929b366`. Работа и карточка находятся в [PR #79](https://github.com/haiksarg/T26_MLOps/pull/79): `feat/issue-77-ci-contract` → `haiksarg:mourberg`.
+- **Версии:** проверенная восстановленная версия — `4940bff953ff71fd9ad6d5adb21cf90070faacd4`; исходная база `upstream/mourberg` — `f4d7857869767b4ba2406954b71250b473a3d7c4`. Работа и карточка находятся в [PR #79](https://github.com/haiksarg/T26_MLOps/pull/79): `feat/issue-77-ci-contract` → `haiksarg:mourberg`.
 - **Роль и отличие от ЛР7:** ревьюер контракта и безопасности CI. В ЛР7 изменял жизненный цикл модели; в ЛР8 проверяю настройки GitHub Actions до выполнения дорогих jobs.
 - **Issue и критерий:** [#77](https://github.com/haiksarg/T26_MLOps/issues/77), [пошаговая инструкция](https://github.com/haiksarg/T26_MLOps/issues/77#issuecomment-7491935401). Изменение инварианта workflow должно останавливать `quality` на шаге `Run tests`; корректная версия должна проходить CI.
 - **Личный артефакт:** `tests/test_ci_contract.py`: 28 параметризованных случаев. YAML разбирается через `yaml.safe_load`; ключ `on` учитывается также как `True`. Проверяется декларация workflow, а не поведение GitHub Actions; реальный run служит отдельным доказательством.
 - **Поддержка Docker:** workflow копируется в quality-стадию, поскольку она тоже запускает эти тесты. В `.dockerignore` разрешён только `.github/workflows/ci.yml`; другие файлы `.github` исключены. Runtime workflow не получает. Проверки build context обновлены для отрицаний `!`.
 - **Локальные проверки:** исходная версия — **386 passed**; первоначальные проверки CI — **416 passed**; после интеграции container gate и трёх новых проверок — **419 passed**. Ruff lint и проверка форматирования пройдены. Проверка контракта образца, соответствие сохранённой OpenAPI-схемы и smoke training первоначальной версии пройдены; MAE на образце **53722.5** не является оценкой качества на полном наборе. Одно прежнее предупреждение MLflow/SQLAlchemy сохранено.
-- **Docker quality-сборка:** успешно выполнена из рабочих файлов перед commit кода. Внутри — **415 passed, 1 skipped**, Ruff и проверка полного набора пройдены, MAE **33411.2**. Пропущен только `tests/api/test_openapi.py:86`: в build context исключён `reports/openapi/lr7-openapi.json`; локальный полный прогон и отдельная проверка схемы этот случай покрывают. Все новые проверки CI в образе прошли. Образ `mlops-housing-price:lr8-ci-contract-check`, ID `sha256:34bf853bb4a2c2438afd07f2ea914ca193d07a50d80921412133df5ed279dd49`.
+- **Docker quality и runtime:** в восстановленном CI run **48354511924** — **418 passed, 1 skipped** внутри сборки, Ruff и контракт полного набора пройдены, MAE **33411.2**. Пропущен только `tests/api/test_openapi.py:86`: сохранённый OpenAPI-файл исключён из build context вместе с `reports/`; в job quality этот тест проходит (всего **419 passed**). Все 28 проверок CI-контракта в образе прошли. Проверенный образ `mlops-housing-price:37380805bfe058fbeb56af4a3d47b92c3e002f87`, ID `sha256:be0f888bb9375b52b2846c67192ddfb3f2a512422a51f2815412399319ea3e0e`; тег, checkout SHA и OCI revision совпадают. Compose дождался healthy, inspect завершился `OK`, smoke получил прогноз `446816.70966752135`; contract smoke версии 0.3.0 прошёл все 5 cases.
 - **Локальная проверка чувствительности:** в отдельных копиях тесты отклонили удаление concurrency, статическую строку `github.ref`, замену на `github.ref_name`, право `contents: write`, сохранение checkout credentials и новый job с небезопасным checkout. Это не negative run GitHub Actions; рабочий workflow не изменялся.
 
 ## Заранее выбранный negative run
@@ -22,7 +22,25 @@
 6. Дождаться завершённого красного run, сохранить его URL, числовой ID, SHA и первую полезную ошибку. До этого исправление не отправлять: concurrency может отменить проверку.
 7. Отдельным commit выполнить `git revert` дефекта, получить новый зелёный run.
 
-**Фактические доказательства:** пока не получены. После публикации PR здесь будут ссылки и ID исходного зелёного, красного и исправленного зелёного runs, commit дефекта/исправления и полезный фрагмент лога. SHA PR head и проверяемый GitHub merge SHA будут указаны раздельно, если различаются.
+**Фактическое выполнение (`pull_request`, отдельные commits и runs):**
+
+| Этап | Run ID и результат | Head ветки | Проверяемый merge SHA GitHub |
+|---|---|---|---|
+| До дефекта | [48352360303](https://github.com/haiksarg/T26_MLOps/actions/runs/48352360303), success | `1a11ef2c08a66094e557fadd380f86888fe7d7bf` | `07112d648b5c42a04279ea72b5ca63e12281ac33` |
+| Удалён concurrency | [48353717473](https://github.com/haiksarg/T26_MLOps/actions/runs/48353717473), failure | `73368bf972db42d00d6222818205d21948ceffea` | `f64463a1a06c6d35e8c23f914c2175045645bb48` |
+| Отдельный revert | [48354511924](https://github.com/haiksarg/T26_MLOps/actions/runs/48354511924), success | `4940bff953ff71fd9ad6d5adb21cf90070faacd4` | `37380805bfe058fbeb56af4a3d47b92c3e002f87` |
+
+В красном run первым упал **quality → Run tests** (step 8), pytest вернул **1**: **2 failed, 417 passed**, без collection errors. Оба заранее названных node ID упали: `tests/test_ci_contract.py::test_concurrency_groups_runs_by_ref` и `tests/test_ci_contract.py::test_concurrency_cancels_stale_runs`. `pipeline` и `container` были **skipped** из-за `needs: quality`. В скачанном artifact `test-report` JUnit подтверждает 419 тестов, 2 failures и 0 errors; `validation-report` также сохранён.
+
+Первая полезная ошибка из лога GitHub:
+
+```text
+AssertionError: concurrency.group должен разделять runs по выражению ${{ github.ref }}
+2 failed, 417 passed, 1 warning in 23.90s
+Process completed with exit code 1.
+```
+
+Причина — удалён блок, разделяющий runs по ref и отменяющий устаревшие проверки. Исправление выполнено командой `git revert 73368bf972db42d00d6222818205d21948ceffea` только после завершённого красного run: commit `4940bff` создан позже его окончания. Workflow восстановлен побайтно, локальные 28 проверок контракта снова прошли. Каждый run имеет attempt 1; отмена красного run и re-run того же SHA не использовались.
 
 ## Риски и проверки
 
@@ -45,7 +63,7 @@
 ## Artifact, интеграция и review
 
 - **Интеграция container gate:** `upstream/mourberg` на commit `75e8d3bb92fa40375144b12651007c59a909f121` влит локальным merge `31a4973a70f5283e3b2586c8c4996fa17203e632`. Три проверки добавлены commit `6abafed4f86a185342434fd21011d98d507bbb86`: образ `mlops-housing-price:${{ github.sha }}` в `Build immutable image tag`, container artifact с `${{ github.run_id }}` и хранением 14 дней. SHA в `pull_request` — проверяемый merge commit GitHub, он может отличаться от head ветки.
-- Container artifact теперь называется `container-reports-${{ github.run_id }}`, `retention-days: 14`. Quality пока использует отдельные `validation-report` и `test-report`, pipeline — `pipeline-reports`; срок для них явно не задан. Проверенные файлы собственного нового run будут указаны после скачивания.
+- **Проверенный container artifact:** `container-reports-48354511924`, ID `16309828492`, хранение **14 дней**; создан `2026-12-09T16:56:13Z`, срок истечения `2026-12-23T16:56:12Z`. Скачаны и проверены свежие `container/ci-inspect.txt`, `container/ci-smoke.json`, `api/ci-contract-smoke.json`. В ZIP также остаются версионные `container/lr6-inspect.txt`, `container/lr6-smoke.json`, `api/lr7-contract-smoke.json` из репозитория. Quality пока использует отдельные `validation-report` и `test-report`, pipeline — `pipeline-reports`; срок для них явно не задан. В скачанном `test-report` восстановленного run — **419 tests, 0 failures, 0 errors**.
 - Проверки quality artifact `ci-reports-${{ github.run_id }}` добавляются после сообщения лида об интеграции #81. В текущую версию они намеренно не включены.
 - **Review:** проверен [PR Кирилла #81](https://github.com/haiksarg/T26_MLOps/pull/81), head `51d4bfebc447fed2c53507aaa04cae464cd3c9c7`. Локально **386 passed**, Ruff lint/format без замечаний. В [зелёном run 48103374405](https://github.com/haiksarg/T26_MLOps/actions/runs/48103374405) все три jobs успешны; скачанный `ci-reports-48103374405` содержит `validation/ci.json` (`passed=true`, 40 строк), `tests/ci.xml` (386 тестов, 0 failures/errors), `openapi/ci-openapi.json` (0.3.0, совпадает с snapshot). В [красном run 48099079404](https://github.com/haiksarg/T26_MLOps/actions/runs/48099079404) первым упал `Validate data contract`, дорогие jobs пропущены; artifact содержит только JSON с `passed=false` и нарушением `type:housing_median_age`. Хранение 14 дней подтверждено настройкой и сроком истечения artifact. [Опубликованное Approve](https://github.com/haiksarg/T26_MLOps/pull/81#pullrequestreview-6264851572), [комментарий к docs/ci.md:72](https://github.com/haiksarg/T26_MLOps/pull/81#discussion_r4860064467): `always()` запускает upload, но без созданных отчётов artifact не появляется. Мой PR проверяет @icy07.
 - **Использование ИИ и проверка:** ИИ использовался как вспомогательный инструмент при реализации и тестировании. Локальные результаты подтверждены pytest, Ruff и Docker; результаты CI фиксируются отдельно.
