@@ -85,37 +85,54 @@ jobs:
           name: pipeline-reports
           path: reports/
 
-  # Образ ЛР6: сборка с quality gate внутри Dockerfile, запуск через Compose до статуса healthy,
-  # проверка образа скриптом inspect. Полный набор скачивается по ссылке из .dvc-файла.
+  # Образ ЛР6 и ЛР8: сборка с quality gate внутри Dockerfile, тег по полному SHA проверяемого
+  # commit, запуск через Compose до статуса healthy, inspect образа, smoke и contract smoke.
+  # Полный набор скачивается по ссылке из .dvc-файла. Gate описан в docs/ci.md.
   container:
     needs: quality
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[data]"
-      - run: dvc update data/raw/housing.csv.dvc
-      - run: |
-          echo "IMAGE_TAG=lr6-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
-          echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-      - run: docker compose up --build --detach --wait --wait-timeout 120
-      - run: python scripts/container_inspect.py --output reports/container/ci-inspect.txt
-      - run: python scripts/container_smoke.py --output reports/container/ci-smoke.json
-      - run: python scripts/api_contract_smoke.py --output reports/api/ci-contract-smoke.json
-      - run: docker compose logs --no-color app
+      - name: Install DVC
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[data]"
+      - name: Download full dataset
+        run: dvc update data/raw/housing.csv.dvc
+      - name: Set image variables
+        run: |
+          echo "IMAGE_TAG=${{ github.sha }}" >> "$GITHUB_ENV"
+          echo "SOURCE_COMMIT=${{ github.sha }}" >> "$GITHUB_ENV"
+      - name: Build immutable image tag
+        run: docker build --tag mlops-housing-price:${{ github.sha }} --build-arg SOURCE_COMMIT=${{ github.sha }} .
+      - name: Start service and wait for healthy
+        run: docker compose up --detach --wait --wait-timeout 120
+      - name: Inspect image
+        run: python scripts/container_inspect.py --image mlops-housing-price:${{ github.sha }} --output reports/container/ci-inspect.txt
+      - name: Container smoke
+        run: python scripts/container_smoke.py --output reports/container/ci-smoke.json
+      - name: API contract smoke
+        run: python scripts/api_contract_smoke.py --output reports/api/ci-contract-smoke.json
+      - name: Show service logs
         if: always()
-      - uses: actions/upload-artifact@v7
+        run: docker compose logs --no-color app
+      - name: Upload container reports
+        uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: container-reports
+          name: container-reports-${{ github.run_id }}
+          retention-days: 14
           path: |
             reports/container/
             reports/api/
-      - run: docker compose down
+      - name: Stop service
         if: always()
+        run: docker compose down
