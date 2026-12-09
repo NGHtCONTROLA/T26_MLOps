@@ -11,11 +11,6 @@ on:
 permissions:
   contents: read
 
-# Новый push в ту же ветку отменяет устаревший run; runs других веток не затрагиваются.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   # Быстрые проверки раньше дорогих: первый упавший step останавливает job,
   # а upload с if: always() сохраняет уже созданные отчеты.
