@@ -62,6 +62,37 @@ Smoke training обучает ту же модель на образце из 40
 - `pipeline` (`needs: quality`) — DVC с нуля: `dvc update`, проверка, что `.dvc`-файл не изменился, `dvc repro`.
 - `container` (`needs: quality`) — сборка образа, `docker compose up --wait`, inspect, smoke и contract smoke. Дорогая сборка начинается только после успешных проверок кода, данных и API.
 
+## Container gate
+
+Job `container` (`needs: quality`) собирает образ из того же commit, который проверили `quality`, и принимает его только по отчету inspect.
+
+| Step | Что делает |
+|---|---|
+| Download full dataset | `dvc update`: полный набор по ссылке из `.dvc`-файла нужен для сборки |
+| Set image variables | `IMAGE_TAG` и `SOURCE_COMMIT` = `${{ github.sha }}` в `$GITHUB_ENV` |
+| Build immutable image tag | `docker build --tag mlops-housing-price:${{ github.sha }} --build-arg SOURCE_COMMIT=${{ github.sha }} .`: quality gate внутри Dockerfile (Ruff, pytest, validate, train) и runtime-образ |
+| Start service and wait for healthy | `docker compose up --detach --wait --wait-timeout 120` **без** `--build`: Compose берет уже собранный образ с тем же тегом |
+| Inspect image | `container_inspect.py --image mlops-housing-price:${{ github.sha }}`: пользователь не root, healthcheck на `/readyz`, метка `revision`, состав `/app` |
+| Container smoke, API contract smoke | живые запросы к сервису в контейнере |
+| Upload container reports | artifact `container-reports-${{ github.run_id }}`, хранится 14 дней |
+
+**Почему `needs: quality`.** Сборка образа занимает минуты и скачивает полный набор данных. Ruff, формат, контракт данных, тесты, OpenAPI и smoke training занимают секунды или десятки секунд. При красном `quality` job `container` не стартует (GitHub помечает его как пропущенный), поэтому дорогая сборка не запускается на коде, который уже не прошел дешевые проверки.
+
+**Почему полный SHA.** Тег образа должен однозначно указывать на проверенный код и не меняться:
+
+- `latest` плавающий: после следующей сборки он указывает на другой образ, и по нему нельзя сказать, какой код проверялся;
+- короткий SHA (7 символов) короче и допускает коллизии в большом репозитории; полные 40 символов тоже совпадают с `git rev-parse HEAD` и с меткой `org.opencontainers.image.revision`;
+- в `pull_request` `github.sha` равен SHA merge-коммита `refs/pull/N/merge`, который GitHub собирает для проверки. Именно его `actions/checkout` выкачивает, поэтому `git rev-parse HEAD` в job дает то же значение, и `container_inspect.py` сверяет метку образа с ним.
+
+Связь образа с commit видна в `reports/container/ci-inspect.txt` (artifact `container-reports-<run_id>`):
+
+- строка `image: mlops-housing-price:<40 символов>`: тег содержит полный SHA;
+- строка `commit: <40 символов>`: HEAD runner, совпадает с тегом;
+- вывод `docker image inspect ... revision`: метка, записанная при сборке (`SOURCE_COMMIT`);
+- `result: OK`: проверки пройдены. При нарушении скрипт завершается с кодом 1, и step `Inspect image` краснеет.
+
+**Почему образ не публикуется в registry.** В ЛР8 цель CI это gate: доказать, что образ собирается и проходит проверки на проверяемом commit. Публикация потребовала бы права записи (`packages: write`) и учетные данные, а токен workflow намеренно только читает репозиторий (`permissions: contents: read`). Кроме того, образ из pull request это еще не принятый код, и опубликованный тег мог бы сойти за выпуск. Публикация образа, собранного из `main` и подписанного, остается следующим шагом зрелого pipeline.
+
 ## Защита `main`
 
 Ruleset `main-protection`:
