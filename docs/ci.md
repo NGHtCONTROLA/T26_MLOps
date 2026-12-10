@@ -46,10 +46,10 @@ concurrency:
 | 4 | Lint | `ruff check .` | секунды, ловит ошибки до запуска кода |
 | 5 | Check formatting | `ruff format --check --diff .` | секунды, diff показывает, что поправить |
 | 6 | Validate data contract | `validate_data` на образце → `reports/validation/ci.json` | данные проверяются раньше тестов и обучения |
-| 7 | Run tests | `pytest` с JUnit XML | самый широкий gate |
-| 8 | Export OpenAPI | `export_openapi.py --check` | сохраненная схема совпадает с кодом |
+| 7 | Run tests | `pytest` с JUnit XML → `reports/tests/ci.xml` | самый широкий gate |
+| 8 | Export OpenAPI | `export_openapi.py --output` → `reports/openapi/ci-openapi.json`, затем `--check` `lr7-openapi.json` | схема кода попадает в artifact; сохраненная схема совпадает с кодом |
 | 9 | Smoke training | `train --params params.smoke.yaml` | код обучения работает до дорогой сборки образа |
-| — | Upload | `if: always()` | отчеты сохраняются и после падения |
+| 10 | Upload diagnostic reports | artifact `ci-reports-<run_id>`, `if: always()` | отчеты сохраняются и после падения |
 
 Первый упавший step останавливает job. Steps с `if: always()` все равно выполняются и сохраняют уже созданные отчеты.
 
@@ -61,6 +61,29 @@ Smoke training обучает ту же модель на образце из 40
 
 - `pipeline` (`needs: quality`) — DVC с нуля: `dvc update`, проверка, что `.dvc`-файл не изменился, `dvc repro`.
 - `container` (`needs: quality`) — сборка образа, `docker compose up --wait`, inspect, smoke и contract smoke. Дорогая сборка начинается только после успешных проверок кода, данных и API.
+
+## Diagnostic artifacts
+
+Job `quality` последним step сохраняет один artifact **`ci-reports-${{ github.run_id }}`**.
+`run_id` в имени связывает artifact с конкретным run: у каждого run свой набор отчетов, и при скачивании
+видно, к какому commit и запуску он относится. Хранение — **14 дней** (`retention-days: 14`): этого хватает
+на review и диагностику, после срока GitHub удаляет artifact сам.
+
+Step выполняется с `if: always()`, поэтому artifact создается и после падения любого gate. В него попадают
+файлы, которые успели появиться до отказа; отсутствующий файл дает предупреждение (`if-no-files-found: warn`),
+а не ошибку upload.
+
+| Файл | Step | Что смотреть при отказе |
+|---|---|---|
+| `reports/validation/ci.json` | Validate data contract | `passed` и правило с `"passed": false` в `checks`: имя (`type:housing_median_age`) и номер строки файла в `details` |
+| `reports/tests/ci.xml` | Run tests | элементы `<failure>` и `<error>`: test node ID и assertion |
+| `reports/openapi/ci-openapi.json` | Export OpenAPI | `info.version` и состав `paths`: схема кода этого commit |
+
+Что нельзя класть в artifact: `.env`, токены и любые секреты, полный набор данных, тела запросов пользователей.
+Artifact виден всем, у кого есть доступ к репозиторию, и скачивается целиком. Сейчас в нем только образец:
+`ci.json` описывает проверку 40 строк `data/housing_sample.csv` (поле `rows`), сами значения в отчет не копируются.
+
+Как скачать: Actions → нужный run → **Summary** → внизу раздел **Artifacts** → `ci-reports-<run_id>`.
 
 ## Container gate
 
