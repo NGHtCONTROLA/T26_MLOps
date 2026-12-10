@@ -1,9 +1,9 @@
 """Статический контракт CI (ЛР8, issue #77): структура YAML и файлы сборки.
 
 Тесты проверяют декларацию workflow, а не поведение GitHub Actions. Настоящие зеленый
-и отрицательный runs дополняют эту раннюю защиту от регресса. Контракт container включает
-тег github.sha и artifact с run_id и хранением 14 дней. Проверки artifact quality
-добавляются после интеграции issue #75.
+и отрицательный runs дополняют эту раннюю защиту от регресса. Контракт включает тег
+github.sha у container и artifact quality/container с run_id и хранением 14 дней.
+Gates не могут скрывать ошибки через continue-on-error.
 """
 
 import re
@@ -109,6 +109,14 @@ def test_quality_gates_run_in_order(earlier, later):
 
 
 @pytest.mark.parametrize("job_name", tuple(JOBS))
+def test_jobs_and_steps_do_not_ignore_failures(job_name):
+    job = JOBS[job_name]
+    assert job.get("continue-on-error", False) is False, job_name
+    for index, step in enumerate(job["steps"], start=1):
+        assert step.get("continue-on-error", False) is False, f"{job_name}: step {index}"
+
+
+@pytest.mark.parametrize("job_name", tuple(JOBS))
 def test_reports_are_uploaded_even_after_failure(job_name):
     uploads = action_steps(job_name, "upload-artifact")
     if job_name in CODE_JOBS:
@@ -142,22 +150,24 @@ def test_container_build_tags_image_with_commit_sha():
     ), "container: --tag должен задавать mlops-housing-price:${{ github.sha }}"
 
 
-def test_container_artifact_names_include_run_id():
-    uploads = action_steps("container", "upload-artifact")
-    assert uploads, "container: отсутствует upload отчетов"
+@pytest.mark.parametrize("job_name", ("quality", "container"))
+def test_artifact_names_include_run_id(job_name):
+    uploads = action_steps(job_name, "upload-artifact")
+    assert uploads, f"{job_name}: отсутствует upload отчетов"
     for step in uploads:
         name = step.get("with", {}).get("name", "")
         assert isinstance(name, str) and re.search(r"\$\{\{\s*github\.run_id\s*\}\}", name), (
-            "container: имя artifact должно содержать выражение ${{ github.run_id }}"
+            f"{job_name}: имя artifact должно содержать выражение github.run_id"
         )
 
 
-def test_container_artifacts_are_retained_for_14_days():
-    uploads = action_steps("container", "upload-artifact")
-    assert uploads, "container: отсутствует upload отчетов"
+@pytest.mark.parametrize("job_name", ("quality", "container"))
+def test_artifacts_are_retained_for_14_days(job_name):
+    uploads = action_steps(job_name, "upload-artifact")
+    assert uploads, f"{job_name}: отсутствует upload отчетов"
     for step in uploads:
         assert step.get("with", {}).get("retention-days") == 14, (
-            "container: artifact должен храниться 14 дней"
+            f"{job_name}: artifact должен храниться 14 дней"
         )
 
 
