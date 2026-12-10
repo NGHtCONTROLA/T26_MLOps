@@ -130,7 +130,7 @@ python -m housing_price.validate_data --data data/housing_sample.csv --contract 
 ```
 
 Отчет лежит в `reports/validation/lr2.json` и в Git не коммитится. В CI он сохраняется артефактом:
-Actions → нужный запуск → Artifacts → `validation-report`.
+Actions → нужный запуск → Artifacts → `ci-reports-<run_id>` (`reports/validation/ci.json`, docs/ci.md).
 
 ## Пайплайн данных (DVC)
 
