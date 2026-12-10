@@ -23,8 +23,8 @@ python -m pytest -q tests/pipeline/test_smoke.py::test_train_refuses_data_that_f
 python -m pytest -q --junitxml=reports/tests/lr5-pass.xml
 ```
 
-Отчет `reports/tests/lr5-pass.xml` в Git не хранится: CI сохраняет его как артефакт `test-report`,
-а для принятой версии он приложен к GitHub Release `lr5-v1`.
+Отчет `reports/tests/lr5-pass.xml` в Git не хранится; для принятой версии ЛР5 он приложен к GitHub Release `lr5-v1`.
+В CI JUnit сохраняется как `reports/tests/ci.xml` в artifact `ci-reports-<run_id>` (docs/ci.md).
 
 Исходное состояние перед ЛР5: 97 тестов прошли, упавших нет. После ЛР5: 195 тестов.
 

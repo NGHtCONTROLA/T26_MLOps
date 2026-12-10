@@ -62,14 +62,15 @@ BROKEN_MODELS = [
 
 @pytest.mark.parametrize(
     ("method", "endpoint"),
-    [pytest.param("GET", "/readyz", id="readyz"),
-     pytest.param("POST", "/predict", id="predict")],
+    [pytest.param("GET", "/readyz", id="readyz"), pytest.param("POST", "/predict", id="predict")],
 )
 def test_missing_model_is_not_ready(tmp_path: Path, method: str, endpoint: str):
     path = tmp_path / "absent" / "model.joblib"
     with TestClient(create_app(path)) as client:
         response = client.request(
-            method, endpoint, json=EXAMPLE if method == "POST" else None,
+            method,
+            endpoint,
+            json=EXAMPLE if method == "POST" else None,
             headers={"X-Request-ID": "lr7-missing-model"},
         )
         health = client.get("/healthz")
@@ -85,7 +86,9 @@ def test_missing_model_is_not_ready(tmp_path: Path, method: str, endpoint: str):
 
 @pytest.mark.parametrize("make_model", BROKEN_MODELS)
 def test_broken_model_stops_startup(
-    make_model: Callable[[Path, Path], Path], tmp_path: Path, bundle_path: Path,
+    make_model: Callable[[Path, Path], Path],
+    tmp_path: Path,
+    bundle_path: Path,
     caplog: pytest.LogCaptureFixture,
 ):
     path = make_model(tmp_path, bundle_path)
@@ -95,8 +98,10 @@ def test_broken_model_stops_startup(
                 pass
 
     assert any(
-        record.name == "uvicorn.error" and record.levelno == logging.ERROR
-        and str(path) in record.getMessage() and str(error.value) in record.getMessage()
+        record.name == "uvicorn.error"
+        and record.levelno == logging.ERROR
+        and str(path) in record.getMessage()
+        and str(error.value) in record.getMessage()
         for record in caplog.records
     )
 

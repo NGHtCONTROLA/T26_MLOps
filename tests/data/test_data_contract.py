@@ -34,9 +34,7 @@ def run_validator(
     tmp_path: Path, data: Path = SAMPLE, contract: Path = CONTRACT
 ) -> tuple[int, dict]:
     report_path = tmp_path / "reports" / "validation" / "report.json"
-    code = main(
-        ["--data", str(data), "--contract", str(contract), "--report", str(report_path)]
-    )
+    code = main(["--data", str(data), "--contract", str(contract), "--report", str(report_path)])
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
     return code, report
 
@@ -219,6 +217,7 @@ def test_command_line_exit_codes(tmp_path):
     assert good_run.returncode == 0
     assert bad_run.returncode == 1
     assert "range:housing_median_age" in bad_run.stderr
+
 
 def test_report_is_written_with_lf_line_endings(tmp_path):
     """Отчет пишется с LF на любой ОС: иначе его MD5 в dvc.lock зависит от Windows/Linux."""

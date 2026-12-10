@@ -1,0 +1,26 @@
+# Smoke training в CI (ЛР8, docs/ci.md): то же обучение, что в стадии train, но на образце из 40 строк.
+# Проверяет, что код обучения, разбиение и bundle работают, а не качество модели.
+# Отличия от params.yaml: образец вместо полного набора, 3 интервала стратификации (в образце
+# в крайних интервалах дохода меньше двух строк) и 10 деревьев вместо 100.
+
+data:
+  raw: data/housing_sample.csv
+  contract: data/contract.json
+  split_dir: data/split
+  processed_dir: data/processed
+
+split:
+  test_size: 0.2
+  random_state: 42
+  stratify_column: median_income
+  stratify_bins: [0.0, 3.0, 4.5, .inf]
+
+preprocess:
+  numeric_impute_strategy: median
+  scale_numeric: true
+
+train:
+  model: random_forest
+  seed: 42
+  rf_n_estimators: 10
+  rf_max_depth: 12

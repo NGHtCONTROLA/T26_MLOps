@@ -249,9 +249,7 @@ def test_load_bundle_rejects_foreign_format_version(make_bundle, save, version):
 # ---------- детерминированность и seed ----------
 
 
-def test_same_seed_gives_same_metrics_and_predictions_for_random_forest(
-    params, pipeline_frame
-):
+def test_same_seed_gives_same_metrics_and_predictions_for_random_forest(params, pipeline_frame):
     config = make_config(params, "random_forest", 42)
     frame = pipeline_frame[FEATURES]
 

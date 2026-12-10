@@ -27,9 +27,7 @@ def make_data() -> pd.DataFrame:
             "population": [800.0] * count,
             "households": [300.0] * count,
             "median_income": [1.0, 2.0, 3.5, 5.0, 7.0] * 20,
-            "median_house_value": [
-                100_000 + i * 1000 for i in range(count)
-            ],
+            "median_house_value": [100_000 + i * 1000 for i in range(count)],
             "ocean_proximity": ["INLAND"] * count,
         }
     )
@@ -85,17 +83,11 @@ def test_income_distribution_is_preserved():
         include_lowest=True,
     )
 
-    original_frequencies = (
-        original_categories.value_counts(normalize=True).sort_index()
-    )
+    original_frequencies = original_categories.value_counts(normalize=True).sort_index()
 
-    test_frequencies = (
-        test_categories.value_counts(normalize=True).sort_index()
-    )
+    test_frequencies = test_categories.value_counts(normalize=True).sort_index()
 
-    assert all(
-        abs(original_frequencies - test_frequencies) <= 0.05
-    )
+    assert all(abs(original_frequencies - test_frequencies) <= 0.05)
 
 
 def test_columns_are_unchanged_and_target_is_present():

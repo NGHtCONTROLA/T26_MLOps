@@ -31,10 +31,12 @@ RUN echo "8a3727f4cf54ac1a327f69b1d5b4db54c5834ea81c6e4efc0d163300022a685e  data
     | sha256sum --check -
 
 COPY data/README.md data/contract.json data/housing_sample.csv ./data/
-COPY params.yaml ./
+COPY params.yaml params.smoke.yaml ./
 COPY src ./src
 # Тесты слоя container проверяют сами файлы сборки и скрипты из scripts/.
 COPY Dockerfile compose.yaml .dockerignore ./
+# Тесты контракта CI читают исходный workflow только в quality-стадии.
+COPY .github/workflows/ci.yml ./.github/workflows/
 COPY scripts ./scripts
 COPY tests ./tests
 

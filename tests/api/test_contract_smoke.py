@@ -123,8 +123,13 @@ def test_cli_writes_report_utf8_with_lf_and_returns_0(smoke, serve_api, tmp_path
     report = json.loads(raw.decode("utf-8"))
     assert {"base_url", "api_version", "passed", "cases"} <= set(report)
     assert set(report["cases"][0]) >= {
-        "name", "request", "expected_status", "actual_status",
-        "response", "request_id_header", "passed",
+        "name",
+        "request",
+        "expected_status",
+        "actual_status",
+        "response",
+        "request_id_header",
+        "passed",
     }
 
 
@@ -147,7 +152,9 @@ def test_wrong_status_returns_1_and_failed_report_is_written(smoke, fake_api, tm
 def test_request_id_mismatch_fails_the_case(smoke, fake_api):
     base_url, state = fake_api
     state["predict"] = lambda request_id, payload: (
-        422, request_id, {"error_code": "validation_error", "request_id": "other"}
+        422,
+        request_id,
+        {"error_code": "validation_error", "request_id": "other"},
     )
 
     report = smoke.run_smoke(base_url, timeout=5)
@@ -165,8 +172,9 @@ def test_unavailable_service_returns_2_and_removes_stale_report(smoke, tmp_path,
     output = tmp_path / "report.json"
     output.write_text("старый отчет", encoding="utf-8")
 
-    code = smoke.main(["--base-url", f"http://127.0.0.1:{port}", "--timeout", "0.5",
-                       "--output", str(output)])
+    code = smoke.main(
+        ["--base-url", f"http://127.0.0.1:{port}", "--timeout", "0.5", "--output", str(output)]
+    )
 
     assert code == 2
     assert not output.exists()

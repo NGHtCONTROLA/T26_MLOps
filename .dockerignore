@@ -1,6 +1,6 @@
 # Минимальный build context (ЛР6). Docker читает паттерны от корня проекта; для любой глубины нужен «**/».
-# Dockerfile копирует только src, tests, scripts, params.yaml, pyproject.toml, README.md, Dockerfile,
-# compose.yaml, .dockerignore и из data: raw/housing.csv, README.md, contract.json, housing_sample.csv.
+# Dockerfile копирует только src, tests, scripts, params.yaml, params.smoke.yaml, pyproject.toml, README.md, Dockerfile,
+# compose.yaml, .dockerignore, .github/workflows/ci.yml и из data: raw/housing.csv, README.md, contract.json, housing_sample.csv.
 # Их исключать нельзя: сборка упадет на COPY, а тесты слоя container — на чтении файлов.
 
 # Секреты и локальные настройки: в образ и в кэш сборки не попадают
@@ -12,7 +12,11 @@ secrets
 
 # История Git и служебные каталоги репозитория
 .git
-.github
+# Для CI contract tests разрешен только ci.yml; родители должны быть открыты явно.
+.github/*
+!.github/workflows
+.github/workflows/*
+!.github/workflows/ci.yml
 .dvc
 .dvcignore
 
