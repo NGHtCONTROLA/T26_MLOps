@@ -62,7 +62,6 @@ Smoke training обучает ту же модель на образце из 40
 - `pipeline` (`needs: quality`) — DVC с нуля: `dvc update`, проверка, что `.dvc`-файл не изменился, `dvc repro`.
 - `container` (`needs: quality`) — сборка образа, `docker compose up --wait`, inspect, smoke и contract smoke. Дорогая сборка начинается только после успешных проверок кода, данных и API.
 
-<<<<<<< HEAD
 ## Diagnostic artifacts
 
 Job `quality` последним step сохраняет один artifact **`ci-reports-${{ github.run_id }}`**.
@@ -85,7 +84,7 @@ Artifact виден всем, у кого есть доступ к репози�
 `ci.json` описывает проверку 40 строк `data/housing_sample.csv` (поле `rows`), сами значения в отчет не копируются.
 
 Как скачать: Actions → нужный run → **Summary** → внизу раздел **Artifacts** → `ci-reports-<run_id>`.
-=======
+
 ## Container gate
 
 Job `container` (`needs: quality`) собирает образ из того же commit, который проверили `quality`, и принимает его только по отчету inspect.
@@ -116,7 +115,6 @@ Job `container` (`needs: quality`) собирает образ из того ж�
 - `result: OK`: проверки пройдены. При нарушении скрипт завершается с кодом 1, и step `Inspect image` краснеет.
 
 **Почему образ не публикуется в registry.** В ЛР8 цель CI это gate: доказать, что образ собирается и проходит проверки на проверяемом commit. Публикация потребовала бы права записи (`packages: write`) и учетные данные, а токен workflow намеренно только читает репозиторий (`permissions: contents: read`). Кроме того, образ из pull request это еще не принятый код, и опубликованный тег мог бы сойти за выпуск. Публикация образа, собранного из `main` и подписанного, остается следующим шагом зрелого pipeline.
->>>>>>> upstream/komlev
 
 ## Защита `main`
 
