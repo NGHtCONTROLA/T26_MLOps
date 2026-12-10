@@ -35,6 +35,8 @@ COPY params.yaml params.smoke.yaml ./
 COPY src ./src
 # Тесты слоя container проверяют сами файлы сборки и скрипты из scripts/.
 COPY Dockerfile compose.yaml .dockerignore ./
+# Тесты контракта CI читают исходный workflow только в quality-стадии.
+COPY .github/workflows/ci.yml ./.github/workflows/
 COPY scripts ./scripts
 COPY tests ./tests
 
