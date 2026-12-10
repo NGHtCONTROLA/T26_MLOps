@@ -32,17 +32,24 @@ def copied_sources() -> list[str]:
 
 
 def is_ignored(path: str, patterns: list[str]) -> bool:
-    """Упрощенное правило Docker: паттерн исключает путь или любой каталог на пути к нему."""
+    """Последнее совпавшее правило действует; исключенный родитель закрывает весь путь."""
     parts = path.split("/")
     prefixes = ["/".join(parts[: index + 1]) for index in range(len(parts))]
-    for pattern in patterns:
-        if pattern.startswith("**/"):
-            tail = pattern.removeprefix("**/")
-            if any(fnmatch.fnmatchcase(part, tail) for part in parts):
-                return True
-        elif any(fnmatch.fnmatchcase(prefix, pattern) for prefix in prefixes):
-            return True
-    return False
+    ignored = [False] * len(prefixes)
+    for raw_pattern in patterns:
+        include = raw_pattern.startswith("!")
+        pattern = raw_pattern.removeprefix("!")
+        for index, prefix in enumerate(prefixes):
+            if pattern.startswith("**/"):
+                matches = fnmatch.fnmatchcase(parts[index], pattern.removeprefix("**/"))
+            else:
+                # Обычный * не пересекает разделитель каталогов, в отличие от fnmatch.
+                matches = prefix.count("/") == pattern.count("/") and fnmatch.fnmatchcase(
+                    prefix, pattern
+                )
+            if matches:
+                ignored[index] = not include
+    return any(ignored)
 
 
 # ---------- Compose: ограничения процесса ----------
@@ -129,4 +136,41 @@ def test_dockerignore_does_not_exclude_any_copied_path():
 def test_dockerignore_matcher_detects_an_excluded_source():
     assert is_ignored("data/raw/housing.csv", ["data"])
     assert is_ignored("src/housing_price/__pycache__", ["**/__pycache__"])
+    assert is_ignored("src/housing_price/train.pyc", ["**/*.py[cod]"])
+    assert is_ignored("src/housing_price.egg-info/PKG-INFO", ["**/*.egg-info"])
     assert not is_ignored("data/raw/housing.csv", ["data/split", "data/processed"])
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".github/workflows/other.yml",
+        ".github/ISSUE_TEMPLATE/bug.md",
+        ".github/pull_request_template.md",
+    ],
+)
+def test_other_github_files_remain_outside_build_context(path):
+    assert is_ignored(path, dockerignore_patterns())
+
+
+def test_ci_contract_workflow_is_copied_into_quality():
+    path = ".github/workflows/ci.yml"
+
+    assert path in copied_sources()
+    assert not is_ignored(path, dockerignore_patterns())
+    runtime = DOCKERFILE.split(" AS runtime", 1)[1]
+    assert ".github" not in runtime
+
+
+def test_dockerignore_negation_requires_open_parents_and_uses_last_match():
+    path = ".github/workflows/ci.yml"
+    patterns = [
+        ".github/*",
+        "!.github/workflows",
+        ".github/workflows/*",
+        "!.github/workflows/ci.yml",
+    ]
+
+    assert not is_ignored(path, patterns)
+    assert is_ignored(path, [p for p in patterns if p != "!.github/workflows"])
+    assert is_ignored(".env", ["!.env", ".env"])
