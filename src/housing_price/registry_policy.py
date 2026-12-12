@@ -12,11 +12,46 @@ REQUIRED_TAGS = (
     "owner_team",
     "release_status",
 )
+# Tags, из которых build_manifest берёт поля происхождения и gate.
+MANIFEST_TAGS = (
+    "prefect_run_id",
+    "source_commit",
+    "data_sha256",
+    "validation_status",
+    "mae",
+    "maximum_mae",
+)
+# Всё, что читает выпуск: обязательные tags, автор candidate и поля manifest.
+RELEASE_TAGS = tuple(dict.fromkeys((*REQUIRED_TAGS, "candidate_author", *MANIFEST_TAGS)))
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 
 
 class GateRejected(ValueError):
     """Кандидат не прошёл проверку перед регистрацией."""
+
+
+def missing_tags(tags: dict[str, str], keys: tuple[str, ...]) -> list[str]:
+    return [key for key in keys if not tags.get(key)]
+
+
+def check_tags(version: str, tags: dict[str, str]) -> None:
+    """Отказ с перечнем отсутствующих tags вместо KeyError при выпуске."""
+    missing = missing_tags(tags, RELEASE_TAGS)
+    if missing:
+        raise GateRejected(f"У версии {version} нет tags: {', '.join(missing)}")
+    if tags["validation_status"] != "passed":
+        raise GateRejected(
+            f"Версия {version} не прошла проверку tags: "
+            f"validation_status={tags['validation_status']}"
+        )
+
+
+def check_reviewed_version(reviewed: str, candidate: str | None) -> None:
+    """Выпускается только та версия, на которую candidate указывает и после ревью."""
+    if candidate != reviewed:
+        raise GateRejected(
+            f"Candidate изменился после ревью: reviewed version {reviewed}, candidate {candidate}"
+        )
 
 
 def check_gate(
@@ -60,6 +95,9 @@ def build_manifest(
     approved_by: str,
     reason: str | None = None,
 ) -> dict[str, Any]:
+    missing = missing_tags(tags, MANIFEST_TAGS)
+    if missing:
+        raise GateRejected(f"Для manifest версии {version} нет tags: {', '.join(missing)}")
     decision = {"status": status, "approved_by": approved_by}
     if reason is not None:
         decision["reason"] = reason
@@ -79,4 +117,26 @@ def build_manifest(
             "maximum_mae": float(tags["maximum_mae"]),
         },
         "decision": decision,
+    }
+
+
+def build_rejection(
+    *,
+    model_name: str,
+    reviewed_version: str,
+    observed_candidate: str | None,
+    champion_before: str | None,
+    champion_after: str | None,
+    approved_by: str,
+    error: str,
+) -> dict[str, Any]:
+    """Отчёт об отказе promote: что одобрено, что увидели в Registry и champion до/после."""
+    return {
+        "schema_version": "1.0.0",
+        "model_name": model_name,
+        "reviewed_version": reviewed_version,
+        "observed_candidate_version": observed_candidate,
+        "decision": {"status": "rejected", "approved_by": approved_by, "reason": error},
+        "champion_before": champion_before,
+        "champion_after": champion_after,
     }

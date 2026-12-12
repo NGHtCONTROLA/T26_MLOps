@@ -46,5 +46,10 @@ python -m housing_price.registry rollback --tracking-uri http://127.0.0.1:5000 -
 ```
 
 Номера 1 и 2 приведены для пустой базы. Выполняйте изменение aliases последовательно.
+
+Promotion выпускает только версию, на которую `candidate` указывает в момент выпуска. Если после
+ревью зарегистрирован новый candidate или у версии нет tags, нужных manifest, команда завершается
+с кодом 1, aliases не меняются, а в `--output` записывается отчёт отказа: `reviewed_version`,
+`observed_candidate_version`, причина в `decision.reason`, `champion_before` и `champion_after`.
 В CI проверяется регистрация в отдельной временной SQLite и повторное использование версии.
 База, файлы моделей и хранилище артефактов остаются локально.

@@ -17,7 +17,14 @@ from mlflow.models import infer_signature
 from housing_price.features import FEATURES
 from housing_price.models import SKOPS_TRUSTED_TYPES
 from housing_price.orchestration_stages import write_json
-from housing_price.registry_policy import REQUIRED_TAGS, GateRejected, build_manifest, check_gate
+from housing_price.registry_policy import (
+    GateRejected,
+    build_manifest,
+    build_rejection,
+    check_gate,
+    check_reviewed_version,
+    check_tags,
+)
 from housing_price.train import file_sha256, load_bundle
 
 MODEL_NAME = "team-04-housing-price-regressor"
@@ -75,9 +82,7 @@ def smoke_uri(uri: str) -> list[float]:
 
 def _checked_tags(client: MlflowClient, name: str, version: str):
     record = client.get_model_version(name, version)
-    tags = record.tags
-    if any(not tags.get(key) for key in REQUIRED_TAGS) or tags["validation_status"] != "passed":
-        raise GateRejected(f"Версия {version} не прошла проверку tags")
+    check_tags(version, record.tags)
     return record
 
 
@@ -218,21 +223,44 @@ def release(
     reason: str | None = None,
 ) -> dict[str, Any]:
     previous = alias_version(client, model_name, "champion")
-    record = _checked_tags(client, model_name, version)
-    if (
-        not approved_by.strip()
-        or approved_by.casefold() == record.tags["candidate_author"].casefold()
-    ):
-        raise GateRejected("Требуется одобрение участника, отличного от автора candidate")
-    if reason is not None and record.tags["release_status"] not in {"approved", "rolled_back"}:
-        raise GateRejected("Rollback разрешён только на ранее выпущенную версию")
-    if reason is not None and (not previous or previous == version or not reason.strip()):
-        raise GateRejected("Rollback требует другой ранее выпущенной версии и причину")
-    exact = smoke_uri(f"models:/{model_name}/{version}")
-    if reason is None and alias_version(client, model_name, "candidate") != version:
-        raise GateRejected("Candidate изменился после ревью")
-    if alias_version(client, model_name, "champion") != previous:
-        raise GateRejected("Champion изменился во время проверки")
+    observed: str | None = None
+    candidate_checked = False
+    try:
+        record = _checked_tags(client, model_name, version)
+        if (
+            not approved_by.strip()
+            or approved_by.casefold() == record.tags["candidate_author"].casefold()
+        ):
+            raise GateRejected("Требуется одобрение участника, отличного от автора candidate")
+        if reason is not None and record.tags["release_status"] not in {"approved", "rolled_back"}:
+            raise GateRejected("Rollback разрешён только на ранее выпущенную версию")
+        if reason is not None and (not previous or previous == version or not reason.strip()):
+            raise GateRejected("Rollback требует другой ранее выпущенной версии и причину")
+        exact = smoke_uri(f"models:/{model_name}/{version}")
+        if reason is None:
+            observed = alias_version(client, model_name, "candidate")
+            candidate_checked = True
+            check_reviewed_version(version, observed)
+        if alias_version(client, model_name, "champion") != previous:
+            raise GateRejected("Champion изменился во время проверки")
+    except GateRejected as exc:
+        # Отказ promote до смены alias: сохраняем, что было одобрено и что увидели в Registry.
+        if reason is None:
+            if not candidate_checked:
+                observed = alias_version(client, model_name, "candidate")
+            write_json(
+                output,
+                build_rejection(
+                    model_name=model_name,
+                    reviewed_version=version,
+                    observed_candidate=observed,
+                    champion_before=previous,
+                    champion_after=alias_version(client, model_name, "champion"),
+                    approved_by=approved_by,
+                    error=str(exc),
+                ),
+            )
+        raise
     client.set_registered_model_alias(model_name, "champion", version)
     try:
         champion = smoke_uri(f"models:/{model_name}@champion")
