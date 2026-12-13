@@ -1,0 +1,35 @@
+{
+  "model_name": "team-04-housing-price-regressor",
+  "model_version": "2",
+  "mlflow_run_id": "8de84cff988a46d19d47b8d8236db1b3",
+  "prefect_run_id": "00f1af1c-f684-4275-9ddb-04fbd49066cb",
+  "source_commit": "cec10f68e6cf48d29a07db67ca14cad3cbe37a47",
+  "data_sha256": "5dfc5f190ad7d0ab97854c81a2a63687edd5e7e94304a4b8b6b61e56b7b78007",
+  "resolved_model_uri": "models:/team-04-housing-price-regressor/2",
+  "candidate_model_uri": "models:/team-04-housing-price-regressor@candidate",
+  "signature_present": true,
+  "smoke_prediction": [
+    348815.0
+  ],
+  "quality_gate": {
+    "passed": true,
+    "mae": 54770.0,
+    "maximum_mae": 100000
+  },
+  "previous_champion_version": "1",
+  "champion_version": "1",
+  "reused": false,
+  "tags": {
+    "validation_status": "passed",
+    "source_commit": "cec10f68e6cf48d29a07db67ca14cad3cbe37a47",
+    "data_sha256": "5dfc5f190ad7d0ab97854c81a2a63687edd5e7e94304a4b8b6b61e56b7b78007",
+    "quality_report": "run-summary.json",
+    "owner_team": "team-04",
+    "release_status": "candidate",
+    "candidate_author": "NGHtCONTROLA",
+    "prefect_run_id": "00f1af1c-f684-4275-9ddb-04fbd49066cb",
+    "model_sha256": "692d39f51957d5ab78f4057aea43e276d35511c8df69c2ea78380374e159d545",
+    "mae": "54770.0",
+    "maximum_mae": "100000"
+  }
+}

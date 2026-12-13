@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "team-04-housing-price-regressor",
+  "reviewed_version": "1",
+  "observed_candidate_version": "2",
+  "decision": {
+    "status": "rejected",
+    "approved_by": "Sheremgato",
+    "reason": "Candidate изменился после ревью: reviewed version 1, candidate 2"
+  },
+  "champion_before": "1",
+  "champion_after": "1"
+}
