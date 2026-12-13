@@ -129,7 +129,13 @@ def test_promotion_rejects_candidate_changed_after_review(registry_pair, tmp_pat
         promote(client, first, output)
 
     assert snapshot(client, experiment) == before
-    assert not output.exists()
+    report = json.loads(output.read_text())
+    assert report["decision"]["status"] == "rejected"
+    assert (
+        report["champion_before"] == report["champion_after"] == before["aliases"].get("champion")
+    )
+    assert report["reviewed_version"] == first
+    assert report["observed_candidate_version"] == second
 
 
 @pytest.mark.parametrize("approved_by", ["CANDIDATE-AUTHOR", " "])
@@ -148,7 +154,11 @@ def test_promotion_requires_another_reviewer(registry_pair, tmp_path, approved_b
         )
 
     assert snapshot(client, experiment) == before
-    assert not output.exists()
+    report = json.loads(output.read_text())
+    assert report["decision"]["status"] == "rejected"
+    assert (
+        report["champion_before"] == report["champion_after"] == before["aliases"].get("champion")
+    )
 
 
 @pytest.mark.parametrize(
@@ -160,11 +170,18 @@ def test_promotion_rejects_unvalidated_version(registry_pair, tmp_path, tag, val
     before = snapshot(client, experiment)
     output = tmp_path / "release.json"
 
-    with pytest.raises(GateRejected, match="не прошла проверку tags"):
+    expected = (
+        "validation_status=failed" if tag == "validation_status" else "нет tags: quality_report"
+    )
+    with pytest.raises(GateRejected, match=expected):
         promote(client, first, output)
 
     assert snapshot(client, experiment) == before
-    assert not output.exists()
+    report = json.loads(output.read_text())
+    assert report["decision"]["status"] == "rejected"
+    assert (
+        report["champion_before"] == report["champion_after"] == before["aliases"].get("champion")
+    )
 
 
 def test_rollback_rejects_nonexistent_target_without_changing_registry(released_pair, tmp_path):
